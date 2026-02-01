@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Freshness & Quality Classifier</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .upload-area {
+            border: 3px dashed #f5576c;
+            border-radius: 15px;
+            padding: 60px 40px;
+            transition: all 0.3s;
+            cursor: pointer;
+            background: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: #f093fb;
+            background: #fff5f8;
+            transform: scale(1.02);
+        }
+
+        .upload-area.dragover {
+            background: #ffe6f0;
+            border-color: #f093fb;
+            transform: scale(1.05);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .preview-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            margin: 20px auto;
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #f5576c;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .quality-card {
+            background: #f9f9f9;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-left: 5px solid;
+            transition: transform 0.2s;
+        }
+
+        .quality-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .quality-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .quality-icon {
+            font-size: 3em;
+        }
+
+        .quality-info h2 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+
+        .quality-status {
+            font-size: 1.2em;
+            font-weight: 600;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .quality-message {
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            font-size: 1.05em;
+            line-height: 1.6;
+        }
+
+        .confidence-bar {
+            margin-top: 20px;
+        }
+
+        .confidence-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .bar-container {
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 30px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: 600;
+        }
+
+        .predictions-list {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .predictions-list h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .prediction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .prediction-item:hover {
+            background: #f0f0f0;
+        }
+
+        .prediction-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .prediction-confidence {
+            color: #f5576c;
+            font-weight: 600;
+        }
+
+        .error {
+            background: #ffe6e6;
+            color: #d00;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #f5576c;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            margin-left: 10px;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+
+        .info-box h4 {
+            color: #1976d2;
+            margin-bottom: 8px;
+        }
+
+        .info-box p {
+            color: #555;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍎 Food Freshness Classifier</h1>
+            <p>AI-powered food quality assessment using computer vision</p>
+        </div>
+
+        <div class="content">
+            <div class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📸</div>
+                    <h2 style="margin-bottom: 10px;">Upload Food Image</h2>
+                    <p style="color: #999; margin-bottom: 10px;">Click to browse or drag and drop</p>
+                    <p style="color: #999; font-size: 0.9em;">Supported: JPG, PNG, WEBP (Max 16MB)</p>
+                    <input type="file" id="imageFile" accept="image/jpeg,image/jpg,image/png,image/webp">
+                </div>
+
+                <button class="btn" id="classifyBtn" disabled>🔍 Analyze Food Quality</button>
+            </div>
+
+            <div class="preview-section" id="previewSection">
+                <h3 style="text-align: center; margin-bottom: 15px;">Uploaded Image</h3>
+                <img id="imagePreview" class="image-preview" alt="Food preview">
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 20px; color: #f5576c; font-size: 1.1em; font-weight: 600;">
+                    Analyzing your food image...
+                </p>
+            </div>
+
+            <div class="error" id="error"></div>
+
+            <div class="results" id="results">
+                <div class="quality-card" id="qualityCard">
+                    <div class="quality-header">
+                        <div class="quality-icon" id="qualityIcon"></div>
+                        <div class="quality-info">
+                            <h2 id="foodName"></h2>
+                            <div class="quality-status" id="qualityStatus"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="quality-message" id="qualityMessage"></div>
+                    
+                    <div class="confidence-bar">
+                        <div class="confidence-label">
+                            <span>Confidence Level</span>
+                            <span id="confidenceText"></span>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar-fill" id="confidenceBar"></div>
+                        </div>
+                    </div>
+
+                    <div class="predictions-list">
+                        <h3>🎯 Top Predictions</h3>
+                        <div id="predictionsList"></div>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <h4>ℹ️ How it works</h4>
+                    <p>This AI model analyzes food images using a pre-trained Vision Transformer (ViT) model from Hugging Face. It identifies the food type and assesses quality based on the classification confidence and food category characteristics.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const imageFile = document.getElementById('imageFile');
+        const classifyBtn = document.getElementById('classifyBtn');
+        const previewSection = document.getElementById('previewSection');
+        const imagePreview = document.getElementById('imagePreview');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+
+        uploadArea.addEventListener('click', () => imageFile.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                imageFile.files = files;
+                handleFileSelect();
+            }
+        });
+
+        imageFile.addEventListener('change', handleFileSelect);
+
+        function handleFileSelect() {
+            const file = imageFile.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    previewSection.style.display = 'block';
+                    classifyBtn.disabled = false;
+                    results.style.display = 'none';
+                    error.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        classifyBtn.addEventListener('click', async () => {
+            const file = imageFile.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('image', file);
+
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            error.style.display = 'none';
+            classifyBtn.disabled = true;
+
+            try {
+                const response = await fetch('/classify', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data.result);
+                } else {
+                    throw new Error(data.error || 'Classification failed');
+                }
+            } catch (err) {
+                error.style.display = 'block';
+                error.textContent = '❌ Error: ' + err.message;
+            } finally {
+                loading.style.display = 'none';
+                classifyBtn.disabled = false;
+            }
+        });
+
+        function displayResults(result) {
+            const quality = result.quality;
+            const card = document.getElementById('qualityCard');
+            
+            // Set border color
+            card.style.borderLeftColor = quality.color;
+            
+            // Set content
+            document.getElementById('qualityIcon').textContent = quality.icon;
+            document.getElementById('foodName').textContent = result.primary_prediction;
+            
+            const statusEl = document.getElementById('qualityStatus');
+            statusEl.textContent = quality.status;
+            statusEl.style.backgroundColor = quality.color;
+            
+            document.getElementById('qualityMessage').textContent = quality.message;
+            
+            // Confidence bar
+            const confidence = (quality.confidence * 100).toFixed(1);
+            document.getElementById('confidenceText').textContent = confidence + '%';
+            document.getElementById('confidenceBar').style.width = confidence + '%';
+            document.getElementById('confidenceBar').textContent = confidence + '%';
+            
+            // Top predictions
+            const predictionsList = document.getElementById('predictionsList');
+            predictionsList.innerHTML = result.top_predictions.map((pred, index) => `
+                <div class="prediction-item">
+                    <span class="prediction-name">${index + 1}. ${pred.label}</span>
+                    <span class="prediction-confidence">${(pred.confidence * 100).toFixed(1)}%</span>
+                </div>
+            `).join('');
+            
+            results.style.display = 'block';
+            results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    </script>
+</body>
+</html>
