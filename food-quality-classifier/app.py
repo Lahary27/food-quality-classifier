@@ -2,7 +2,6 @@ from flask import Flask, request, jsonify, render_template
 from werkzeug.utils import secure_filename
 import os
 from PIL import Image
-import io
 import base64
 from transformers import AutoImageProcessor, AutoModelForImageClassification
 import torch
